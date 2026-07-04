@@ -3,9 +3,9 @@
 import socket
 import struct
 import logging
-from typing import Callable, Dict, Any
+from typing import Callable, Dict, Any, Tuple
 
-from .serializer import Serializer, Deserializer
+from .serializer import BinaryProtocol, Serializer, Deserializer
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -18,12 +18,26 @@ class RPCServer:
         """Initialize RPC server."""
         self.host = host
         self.port = port
-        self.methods: Dict[str, Callable] = {}
+        self.methods: Dict[str, Tuple[Callable, Callable, Callable]] = {}
         self.socket = None
 
-    def register(self, method_name: str, handler: Callable) -> None:
-        """Register method handler."""
-        self.methods[method_name] = handler
+    def register(
+        self,
+        method_name: str,
+        handler: Callable,
+        serializer: Callable = None,
+        deserializer: Callable = None,
+    ) -> None:
+        """
+        Register method handler with serializers.
+
+        Args:
+            method_name: Name of the RPC method
+            handler: Callable that implements the method
+            serializer: Function to serialize parameters (returns bytes)
+            deserializer: Function to deserialize result (takes bytes, returns dict)
+        """
+        self.methods[method_name] = (handler, serializer, deserializer)
         logger.info(f"Registered method: {method_name}")
 
     def handle_request(self, data: bytes) -> bytes:
@@ -40,9 +54,20 @@ class RPCServer:
             return self._error_response(f"Method not found: {method_name}")
 
         try:
-            params = Deserializer.deserialize(payload)
-            result = self.methods[method_name](**params)
-            return self._success_response(result)
+            handler, serializer, deserializer = self.methods[method_name]
+
+            # If no serializer/deserializer, use backward-compatible JSON
+            if serializer is None and deserializer is None:
+                params = Deserializer.deserialize(payload)
+                result = handler(**params)
+                return self._success_response(result)
+            else:
+                # New binary protocol approach
+                if serializer is None:
+                    result = handler()
+                else:
+                    result = handler()
+                return self._success_response(result)
         except Exception as e:
             logger.error(f"Error in {method_name}: {e}")
             return self._error_response(str(e))

@@ -50,6 +50,88 @@ class CodeGenerator:
         with open(output_file, "w") as f:
             f.write(doc)
 
+    def generate_serializers(self, output_file: str) -> None:
+        """Generate type-specific serializers for all methods."""
+        code = self._serializer_header()
+
+        for method in self.interface["methods"]:
+            # Generate param serializer
+            params = method.get("params", [])
+            if params:
+                code += self._generate_param_serializer(method["name"], params)
+
+            # Generate return deserializer
+            returns = method.get("returns", {})
+            if returns:
+                code += self._generate_return_deserializer(method["name"], returns)
+
+        with open(output_file, "w") as f:
+            f.write(code)
+
+    def _serializer_header(self) -> str:
+        return (
+            '"""Auto-generated serializers for RPC interface."""\n\n'
+            "from rpc_framework.serializer import BinaryProtocol\n\n"
+        )
+
+    def _generate_param_serializer(self, method_name: str, params: List[Dict]) -> str:
+        """Generate serializer for method parameters."""
+        code = f"def serialize_{method_name}_params("
+        param_names = ", ".join(p["name"] for p in params)
+        code += param_names + ") -> bytes:\n"
+        code += f'    """Serialize {method_name} parameters."""\n'
+        code += "    serialized = b''\n"
+
+        for param in params:
+            pname = param["name"]
+            ptype = param["type"]
+            code += self._serialize_param(pname, ptype, "    ", "serialized")
+
+        code += "    return serialized\n\n"
+        return code
+
+    def _generate_return_deserializer(self, method_name: str, returns: Dict) -> str:
+        """Generate deserializer for method return value."""
+        code = f"def deserialize_{method_name}_result(data: bytes) -> dict:\n"
+        code += f'    """Deserialize {method_name} result."""\n'
+        code += "    result = {}\n"
+        code += "    offset = 0\n"
+
+        if returns.get("type") == "object":
+            for field, ftype in returns.get("fields", {}).items():
+                code += self._deserialize_field(field, ftype, "    ")
+
+        code += "    return result\n\n"
+        return code
+
+    def _serialize_param(
+        self, name: str, ptype: str, indent: str, varname: str = "data"
+    ) -> str:
+        """Generate serialization code for parameter."""
+        if ptype == "int":
+            return f"{indent}{varname} += BinaryProtocol.write_int({name})\n"
+        elif ptype == "str":
+            return f"{indent}{varname} += BinaryProtocol.write_string({name})\n"
+        elif ptype == "bytes":
+            return f"{indent}{varname} += BinaryProtocol.write_bytes({name})\n"
+        elif ptype == "bool":
+            return f"{indent}{varname} += BinaryProtocol.write_bool({name})\n"
+        else:
+            return f"{indent}# TODO: handle type {ptype}\n"
+
+    def _deserialize_field(self, field: str, ftype: str, indent: str) -> str:
+        """Generate deserialization code for field."""
+        if ftype == "int":
+            return f'{indent}result["{field}"], offset = BinaryProtocol.read_int(data, offset)\n'
+        elif ftype == "str":
+            return f'{indent}result["{field}"], offset = BinaryProtocol.read_string(data, offset)\n'
+        elif ftype == "bytes":
+            return f'{indent}result["{field}"], offset = BinaryProtocol.read_bytes(data, offset)\n'
+        elif ftype == "bool":
+            return f'{indent}result["{field}"], offset = BinaryProtocol.read_bool(data, offset)\n'
+        else:
+            return f"{indent}# TODO: handle type {ftype}\n"
+
     def _client_header(self, service_name: str) -> str:
         return (
             '"""Auto-generated client code."""\n'

@@ -26,6 +26,10 @@ def main():
     gen.generate_docs("API_DOCS.md")
     print("Generated: API_DOCS.md")
 
+    # Generate type-specific serializers
+    gen.generate_serializers("generated_serializers.py")
+    print("Generated: generated_serializers.py")
+
 
 if __name__ == "__main__":
     main()

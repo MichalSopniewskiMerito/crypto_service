@@ -2,10 +2,10 @@
 
 import socket
 import struct
-from typing import Any, Dict
+import json
+from typing import Any, Dict, Callable
 
-from .serializer import Serializer, Deserializer
-
+from .serializer import BinaryProtocol, Deserializer, Serializer
 
 class RPCClient:
     """RPC Client for communication with server."""
@@ -15,13 +15,31 @@ class RPCClient:
         self.host = host
         self.port = port
 
-    def call(self, method_name: str, **kwargs) -> Dict[str, Any]:
+    def call(
+        self,
+        method_name: str,
+        serializer: Callable = None,
+        deserializer: Callable = None,
+        **kwargs,
+    ) -> Any:
         """
         Call RPC method.
 
-        Returns: {"success": bool, "result": Any or "error": str}
+        Args:
+            method_name: Name of remote method
+            serializer: Function to serialize parameters
+            deserializer: Function to deserialize result
+            **kwargs: Method arguments
+
+        Returns: Deserialized result or error dict
         """
-        payload = Serializer.serialize(kwargs)
+
+        if serializer is not None:
+            payload = serializer(**kwargs)
+        else:
+            # Use backward-compatible serializer for JSON parameters
+            payload = Serializer.serialize(kwargs)
+
         request = self._build_request(method_name, payload)
 
         try:
@@ -30,9 +48,19 @@ class RPCClient:
             sock.sendall(request)
             response = sock.recv(65536)
             sock.close()
-            return Deserializer.deserialize(response)
+
+            # Response is [length][data]
+            if len(response) < 4:
+                return {"error": "Invalid response"}
+
+            if deserializer is not None:
+                return deserializer(response)
+
+            # Use backward-compatible deserializer for JSON responses
+            result = Deserializer.deserialize(response)
+            return result
         except Exception as e:
-            return {"success": False, "error": str(e)}
+            return {"error": str(e)}
 
     def _build_request(self, method_name: str, payload: bytes) -> bytes:
         """Build request with method name and payload."""

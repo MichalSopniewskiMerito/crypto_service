@@ -1,3 +1,10 @@
+# Generated code - MANDATORY at runtime, produced by code generator from interface.json
+# These files are required for the system to function - they are generated, not hand-written
+# If missing, run: ./scripts/generate.sh
+codegen/generated_*.py
+codegen/handler_stubs.py
+codegen/API_DOCS.md
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[cod]

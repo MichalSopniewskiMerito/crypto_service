@@ -23,5 +23,12 @@ source venv/bin/activate
 echo "Installing dependencies..."
 pip install -q -r requirements.txt
 
+# Generate code from interface.json (MANDATORY)
+echo "Generating code from interface.json..."
+cd codegen
+python3 example_generate.py
+cd ..
+
 echo "✓ Workspace initialized"
+echo "Generated files created (required at runtime)"
 echo "Activate with: source venv/bin/activate"

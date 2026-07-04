@@ -7,6 +7,11 @@ import time
 # Add serdes root to path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+# MANDATORY: Validate generated code exists before using client
+import bootstrap
+
+bootstrap.check_generated_files_exist()
+
 from crypto_client import CryptoClient
 
 

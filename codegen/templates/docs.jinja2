@@ -1,0 +1,25 @@
+# {{ service_name }} API v{{ version }}
+
+{% for method in methods %}
+## {{ method.name }}
+{{ method.description | default('No description') }}
+
+{% if method.params %}
+### Parameters
+{% for param in method.params %}
+- **{{ param.name }}** ({{ param.type }}): {{ param.description | default('') }}
+{% endfor %}
+
+{% endif %}
+{% if method.returns %}
+### Returns
+{% if method.returns.type == 'object' %}
+{% for field, ftype in method.returns.fields.items() %}
+- **{{ field }}** ({{ ftype }})
+{% endfor %}
+{% else %}
+- ({{ method.returns.type }})
+{% endif %}
+
+{% endif %}
+{% endfor %}

@@ -1,0 +1,11 @@
+"""Auto-generated server handler stubs."""
+
+class {{ service_name }}:
+    """{{ service_name }} service implementation."""
+
+{% for method in methods %}
+    def {{ method.name }}(self{% if method.params %}, {{ method.params | map(attribute='name') | join(', ') }}{% endif %}):
+        """{{ method.description | default('') }}"""
+        raise NotImplementedError()
+
+{% endfor %}

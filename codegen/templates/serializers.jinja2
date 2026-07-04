@@ -1,0 +1,37 @@
+"""Auto-generated serializers for RPC interface."""
+
+from rpc_framework.serializer import BinaryProtocol
+
+{% for method in methods %}
+{% if method.params %}
+def serialize_{{ method.name }}_params({{ method.params | map(attribute='name') | join(', ') }}) -> bytes:
+    """Serialize {{ method.name }} parameters."""
+    serialized = b''
+{% for param in method.params %}
+    {% if param.type in type_mapping %}
+    serialized += BinaryProtocol.{{ type_mapping[param.type] }}({{ param.name }})
+    {% else %}
+    # TODO: handle type {{ param.type }} - not in type_mapping
+    {% endif %}
+{% endfor %}
+    return serialized
+
+{% endif %}
+{% if method.returns %}
+def deserialize_{{ method.name }}_result(data: bytes) -> dict:
+    """Deserialize {{ method.name }} result."""
+    result = {}
+    offset = 0
+{% if method.returns.type == 'object' %}
+{% for field, ftype in method.returns.fields.items() %}
+    {% if ftype in type_mapping %}
+    result["{{ field }}"], offset = BinaryProtocol.read_{{ type_mapping[ftype].replace('write_', '') }}(data, offset)
+    {% else %}
+    # TODO: handle type {{ ftype }} - not in type_mapping
+    {% endif %}
+{% endfor %}
+{% endif %}
+    return result
+
+{% endif %}
+{% endfor %}

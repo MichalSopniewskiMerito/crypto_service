@@ -1,0 +1,15 @@
+"""Auto-generated client code."""
+from rpc_framework import RPCClient
+
+class {{ service_name }}Client:
+    """Auto-generated client for {{ service_name }} service."""
+    
+    def __init__(self, host='localhost', port=5000):
+        """Initialize client."""
+        self.rpc = RPCClient(host, port)
+
+{% for method in methods %}
+    def {{ method.name }}(self{% if method.params %}, {{ method.params | map(attribute='name') | join(', ') }}{% endif %}):
+        """{{ method.description | default('') }}"""
+        return self.rpc.call("{{ method.name }}"{{ method.params | param_kwargs }})
+{% endfor %}

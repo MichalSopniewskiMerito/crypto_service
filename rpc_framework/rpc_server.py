@@ -62,11 +62,8 @@ class RPCServer:
                 result = handler(**params)
                 return self._success_response(result)
             else:
-                # New binary protocol approach
-                if serializer is None:
-                    result = handler()
-                else:
-                    result = handler()
+                # Reserved for future binary protocol
+                result = handler()
                 return self._success_response(result)
         except Exception as e:
             logger.error(f"Error in {method_name}: {e}")

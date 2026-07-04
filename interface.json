@@ -1,0 +1,122 @@
+{
+    "service": "CryptoService",
+    "version": "1.0",
+    "methods": [
+        {
+            "name": "generate_key",
+            "description": "Generate RSA key pair, keep private key, return public key",
+            "params": [
+                {
+                    "name": "key_size",
+                    "type": "int",
+                    "description": "RSA key size in bits (2048 or 4096)"
+                }
+            ],
+            "returns": {
+                "type": "object",
+                "fields": {
+                    "key_id": "str",
+                    "public_key": "str",
+                    "status": "str"
+                }
+            }
+        },
+        {
+            "name": "encrypt",
+            "description": "Encrypt data with public key",
+            "params": [
+                {
+                    "name": "key_id",
+                    "type": "str",
+                    "description": "Identifier of public key to use"
+                },
+                {
+                    "name": "plaintext",
+                    "type": "bytes",
+                    "description": "Data to encrypt"
+                }
+            ],
+            "returns": {
+                "type": "object",
+                "fields": {
+                    "ciphertext": "bytes",
+                    "status": "str"
+                }
+            }
+        },
+        {
+            "name": "decrypt",
+            "description": "Decrypt data with stored private key",
+            "params": [
+                {
+                    "name": "key_id",
+                    "type": "str",
+                    "description": "Identifier of private key to use"
+                },
+                {
+                    "name": "ciphertext",
+                    "type": "bytes",
+                    "description": "Encrypted data"
+                }
+            ],
+            "returns": {
+                "type": "object",
+                "fields": {
+                    "plaintext": "bytes",
+                    "status": "str"
+                }
+            }
+        },
+        {
+            "name": "sign",
+            "description": "Sign data with stored private key",
+            "params": [
+                {
+                    "name": "key_id",
+                    "type": "str",
+                    "description": "Identifier of private key to use"
+                },
+                {
+                    "name": "data",
+                    "type": "bytes",
+                    "description": "Data to sign"
+                }
+            ],
+            "returns": {
+                "type": "object",
+                "fields": {
+                    "signature": "bytes",
+                    "status": "str"
+                }
+            }
+        },
+        {
+            "name": "verify",
+            "description": "Verify signature with public key",
+            "params": [
+                {
+                    "name": "key_id",
+                    "type": "str",
+                    "description": "Identifier of public key to use"
+                },
+                {
+                    "name": "data",
+                    "type": "bytes",
+                    "description": "Original data"
+                },
+                {
+                    "name": "signature",
+                    "type": "bytes",
+                    "description": "Signature to verify"
+                }
+            ],
+            "returns": {
+                "type": "object",
+                "fields": {
+                    "valid": "bool",
+                    "status": "str"
+                }
+            }
+        }
+    ]
+}
